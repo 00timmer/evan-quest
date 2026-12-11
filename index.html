@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Evan Quest</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f1923;--card:#1a2a3a;--card2:#223344;--accent:#ffd700;--accent2:#ff6b35;
+  --green:#4ecdc4;--blue:#45b7d1;--purple:#a55eea;--pink:#ff6b81;--red:#ff4757;
+  --text:#e8e8e8;--text2:#8899aa;--text3:#556677;
+  --common:#b0b0b0;--rare:#45b7d1;--epic:#a55eea;--legendary:#ffd700;
+  --safe-top:env(safe-area-inset-top,20px);--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;padding-bottom:80px}
+.page{display:none;padding:16px 16px 24px;min-height:calc(100vh - 80px);animation:fadeIn .3s}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes confetti{0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(-200px) rotate(720deg)}}
+@keyframes xpFloat{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-60px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes glow-border{0%,100%{border-color:rgba(255,215,0,0.3)}50%{border-color:rgba(255,215,0,0.8)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* SVG Icons */
+.icon-svg{display:inline-block;width:1em;height:1em;vertical-align:-0.125em;fill:currentColor}
+.nav-icon-svg{width:24px;height:24px;fill:currentColor}
+
+/* Header */
+.header{padding:calc(var(--safe-top) + 8px) 16px 14px;background:linear-gradient(180deg,#1e3348 0%,#0f1923 100%);position:sticky;top:0;z-index:50;border-bottom:1px solid rgba(255,215,0,0.1)}
+.header-top{display:flex;align-items:center;justify-content:space-between}
+.avatar-area{display:flex;align-items:center;gap:12px}
+.avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;border:3px solid var(--accent);box-shadow:0 0 15px rgba(255,215,0,0.3);position:relative;color:#000}
+.avatar-level{position:absolute;bottom:-4px;right:-4px;background:var(--accent);color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px;border:2px solid var(--bg)}
+.user-info .name{font-size:16px;font-weight:700;letter-spacing:0.5px}
+.user-info .level-tag{font-size:11px;color:var(--accent);background:linear-gradient(135deg,rgba(255,215,0,0.15),rgba(255,107,53,0.15));padding:3px 10px;border-radius:10px;margin-top:3px;display:inline-block;border:1px solid rgba(255,215,0,0.2)}
+.streak-display{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(255,107,53,0.2),rgba(255,107,53,0.05));padding:8px 14px;border-radius:14px;border:1px solid rgba(255,107,53,0.3)}
+.streak-fire{color:var(--accent2);font-size:20px;animation:float 2s ease-in-out infinite}
+.streak-num{font-size:26px;font-weight:800;color:var(--accent2)}
+.streak-label{font-size:9px;color:var(--text2);display:block;margin-top:-2px}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stat-pill{background:var(--card);padding:8px;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,0.05)}
+.stat-pill .s-icon{font-size:14px;display:block;margin-bottom:2px}
+.stat-pill .s-val{font-size:15px;font-weight:700;display:block}
+.stat-pill .s-label{font-size:9px;color:var(--text3);display:block}
+
+/* XP Bar */
+.xp-bar-wrap{margin-top:10px}
+.xp-bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:4px}
+.xp-bar{height:10px;background:var(--card2);border-radius:5px;overflow:hidden;border:1px solid rgba(255,255,255,0.05)}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,#4ecdc4,#45b7d1,#a55eea);border-radius:5px;transition:width .8s ease;position:relative}
+
+/* Nav */
+.nav{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(180deg,#0d1520,#080e16);border-top:1px solid rgba(255,215,0,0.1);display:flex;justify-content:space-around;padding:6px 0 calc(var(--safe-bottom) + 6px);z-index:100}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--text3);cursor:pointer;padding:6px 8px;border-radius:12px;transition:.2s;position:relative}
+.nav-item.active{color:var(--accent)}
+.nav-item.active::before{content:'';position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:20px;height:3px;background:var(--accent);border-radius:0 0 3px 3px}
+
+/* Cards */
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.05)}
+
+/* Task Items */
+.task-item{background:var(--card2);border-radius:14px;padding:14px 12px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:all .3s;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+.task-item:active{transform:scale(0.98)}
+.task-item.completed{border-color:rgba(78,205,196,0.3)}
+.task-item.completed .task-check{background:var(--green);border-color:var(--green);box-shadow:0 0 10px rgba(78,205,196,0.3)}
+.task-item.completed .task-name{text-decoration:line-through;opacity:0.6}
+.task-item.high-quality{border-color:rgba(255,215,0,0.3)}
+.task-item.high-quality .task-check{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px rgba(255,215,0,0.3)}
+.task-check{width:38px;height:38px;border-radius:50%;border:2.5px solid var(--text3);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex-shrink:0;transition:all .3s;color:#fff}
+.task-check:active{transform:scale(0.85)}
+.task-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;font-weight:700}
+.task-info{flex:1;min-width:0}
+.task-name{font-size:14px;font-weight:600;transition:.3s}
+.task-rewards{font-size:11px;color:var(--text2);margin-top:3px;display:flex;align-items:center;gap:8px}
+.task-badge{font-size:9px;padding:2px 8px;border-radius:8px;font-weight:700;letter-spacing:0.5px}
+.task-badge.core{background:rgba(78,205,196,0.15);color:var(--green);border:1px solid rgba(78,205,196,0.2)}
+.task-badge.optional{background:rgba(165,94,234,0.15);color:var(--purple);border:1px solid rgba(165,94,234,0.2)}
+
+/* Progress ring */
+.progress-ring-wrap{text-align:center;padding:20px 0 10px}
+.progress-ring{position:relative;display:inline-block}
+.progress-ring svg{transform:rotate(-90deg)}
+.progress-ring .ring-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.progress-ring .ring-percent{font-size:32px;font-weight:800;color:var(--accent)}
+.progress-ring .ring-label{font-size:11px;color:var(--text2);display:block}
+
+/* Quick actions */
+.quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.quick-action{background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;transition:.2s;border:1px solid rgba(255,255,255,0.05)}
+.quick-action:active{transform:scale(0.95)}
+.quick-action .qa-icon{font-size:20px;margin-bottom:4px;color:var(--accent)}
+.quick-action .qa-label{font-size:11px;color:var(--text2)}
+.quick-action .qa-value{font-size:14px;font-weight:700}
+
+/* Shop */
+.shop-item{background:var(--card2);border-radius:14px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;border:1px solid rgba(255,255,255,0.03);transition:.2s}
+.shop-item:active{transform:scale(0.98)}
+.shop-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.shop-info{flex:1;min-width:0}
+.shop-name{font-size:14px;font-weight:600}
+.shop-desc{font-size:11px;color:var(--text2);margin-top:2px}
+.shop-meta{display:flex;align-items:center;gap:6px;margin-top:4px}
+.shop-price{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:700;color:var(--accent);background:rgba(255,215,0,0.1);padding:2px 8px;border-radius:8px}
+.shop-level{font-size:10px;color:var(--text3);background:var(--card);padding:2px 6px;border-radius:6px}
+.shop-btn{padding:10px 18px;border-radius:12px;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;flex-shrink:0}
+.shop-btn.can-buy{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000}
+.shop-btn.can-buy:active{transform:scale(0.9)}
+.shop-btn.locked{background:var(--card);color:var(--text3)}
+
+/* Collection */
+.collection-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.plane-card{background:var(--card2);border-radius:14px;padding:14px 10px;text-align:center;position:relative;border:1px solid rgba(255,255,255,0.03);transition:.2s;overflow:hidden}
+.plane-card.unlocked{border-color:rgba(255,255,255,0.1)}
+.plane-card.unlocked.rc-rare{border-color:rgba(69,183,209,0.4);background:linear-gradient(180deg,rgba(69,183,209,0.08),var(--card2))}
+.plane-card.unlocked.rc-epic{border-color:rgba(165,94,234,0.4);background:linear-gradient(180deg,rgba(165,94,234,0.08),var(--card2))}
+.plane-card.unlocked.rc-legendary{border-color:rgba(255,215,0,0.4);background:linear-gradient(180deg,rgba(255,215,0,0.08),var(--card2));animation:glow-border 3s infinite}
+.plane-card.locked{opacity:0.35}
+.plane-card .plane-icon{font-size:32px;margin-bottom:6px;display:flex;align-items:center;justify-content:center;height:40px}
+.plane-card .plane-name{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plane-card .plane-series{font-size:9px;color:var(--text3);margin-top:2px}
+.plane-card .rarity{font-size:9px;padding:2px 8px;border-radius:6px;display:inline-block;margin-top:4px;font-weight:700}
+.rarity-common{background:rgba(176,176,176,0.15);color:var(--common)}
+.rarity-rare{background:rgba(69,183,209,0.15);color:var(--rare)}
+.rarity-epic{background:rgba(165,94,234,0.15);color:var(--epic)}
+.rarity-legendary{background:rgba(255,215,0,0.15);color:var(--legendary)}
+
+/* Collection stats */
+.collection-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.coll-stat{background:var(--card);border-radius:12px;padding:10px;text-align:center}
+.coll-stat .cs-num{font-size:18px;font-weight:800}
+.coll-stat .cs-label{font-size:9px;color:var(--text3)}
+
+/* Pieces bar */
+.pieces-bar{background:var(--card);border-radius:14px;padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.pieces-bar .pb-info{flex:1}
+.pieces-bar .pb-title{font-size:13px;font-weight:600}
+.pieces-bar .pb-progress{height:6px;background:var(--card2);border-radius:3px;margin-top:6px;overflow:hidden}
+.pieces-bar .pb-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .5s}
+.pieces-assemble{padding:8px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;animation:pulse 2s infinite}
+
+/* Wheel */
+.wheel-container{text-align:center;padding:20px 0}
+.wheel-wrap{position:relative;display:inline-block}
+.wheel-pointer{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:28px;z-index:5;color:var(--accent);filter:drop-shadow(0 2px 8px rgba(255,215,0,0.5))}
+.wheel canvas{width:280px;height:280px;border-radius:50%}
+.wheel-info{display:flex;justify-content:center;gap:16px;margin-top:16px}
+.wheel-info .wi-item{background:var(--card);padding:8px 16px;border-radius:12px;font-size:13px}
+.spin-btn{margin-top:16px;padding:16px 48px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;border:none;border-radius:16px;font-size:18px;font-weight:800;cursor:pointer;transition:.2s;box-shadow:0 4px 20px rgba(255,215,0,0.3);letter-spacing:1px}
+.spin-btn:disabled{opacity:0.3;cursor:not-allowed;box-shadow:none}
+.spin-btn:active:not(:disabled){transform:scale(0.95)}
+.spin-result{margin-top:16px;font-size:20px;font-weight:700;min-height:30px}
+
+/* Parent */
+.parent-section{margin-bottom:20px}
+.parent-section h3{font-size:14px;color:var(--text2);margin-bottom:10px}
+.parent-item{background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(255,255,255,0.03)}
+.parent-item .label{font-size:13px}
+.parent-item .value{font-size:14px;color:var(--accent);font-weight:700}
+.parent-btn{padding:12px 20px;border-radius:14px;border:none;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-bottom:8px;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.parent-btn:active{transform:scale(0.98)}
+.parent-btn.secondary{background:var(--card2);color:var(--text);border:1px solid rgba(255,255,255,0.05)}
+.parent-btn.danger{background:rgba(255,71,87,0.15);color:var(--red);border:1px solid rgba(255,71,87,0.2)}
+.review-item{background:var(--card2);border-radius:12px;padding:12px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.03)}
+.review-item .ri-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.review-item .ri-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.approve-btn{padding:6px 12px;border-radius:8px;border:none;font-size:11px;font-weight:700;cursor:pointer}
+.approve-btn.excellent{background:rgba(255,215,0,0.15);color:var(--accent);border:1px solid rgba(255,215,0,0.3)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:24px;padding:28px;width:min(90%,360px);animation:slideUp .3s;border:1px solid rgba(255,255,255,0.1)}
+.modal h2{font-size:18px;margin-bottom:20px;text-align:center}
+.modal input{width:100%;padding:14px;background:var(--card2);border:2px solid var(--text3);border-radius:12px;color:var(--text);font-size:18px;text-align:center;letter-spacing:10px;margin-bottom:12px}
+.modal input:focus{border-color:var(--accent);outline:none}
+.modal-btns{display:flex;gap:8px}
+.modal-btns button{flex:1;padding:14px;border-radius:12px;border:none;font-size:14px;font-weight:700;cursor:pointer}
+.modal-btns .confirm{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000}
+.modal-btns .cancel{background:var(--card2);color:var(--text)}
+.edit-field{margin-bottom:12px}
+.edit-field label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;font-weight:600}
+.edit-field input,.edit-field select{width:100%;padding:10px;background:var(--card2);border:1px solid var(--text3);border-radius:10px;color:var(--text);font-size:14px}
+
+/* Toast */
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.8);background:rgba(15,25,35,0.95);color:#fff;padding:24px 32px;border-radius:20px;z-index:300;opacity:0;transition:.3s;text-align:center;pointer-events:none;border:1px solid rgba(255,215,0,0.2);min-width:200px}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast .toast-icon{font-size:36px;margin-bottom:8px}
+.toast .toast-text{font-size:16px;font-weight:700}
+.toast .toast-sub{font-size:12px;color:var(--text2);margin-top:6px}
+
+.xp-float{position:fixed;z-index:250;font-size:18px;font-weight:800;color:var(--green);pointer-events:none;animation:xpFloat 1.2s forwards}
+.section-title{font-size:17px;font-weight:800;margin:16px 0 10px;display:flex;align-items:center;gap:6px}
+.tab-filter{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.tab-filter::-webkit-scrollbar{display:none}
+.tab-filter .tab{padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;background:var(--card2);color:var(--text2);transition:.2s;border:1px solid rgba(255,255,255,0.05)}
+.tab-filter .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;border-color:transparent}
+.confetti-piece{position:fixed;width:8px;height:8px;z-index:300;pointer-events:none;border-radius:2px}
+.history-item{background:var(--card2);border-radius:10px;padding:10px 12px;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3)}
+</style>
+</head>
+<body>
+
+<!-- SVG Icon Defs (hidden) -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 2L20 7.5 7.5 20 2 14.5 14.5 2zM9 15l-3 3M12.5 5.5l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7M4.93 4.93l4.95 4.95M14.12 14.12l4.95 4.95M4.93 19.07l4.95-4.95M14.12 9.88l4.95-4.95" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 4.6c-.3.6.1 1.4.8 1.4h12.5M16 21a1 1 0 100-2 1 1 0 000 2zM8 21a1 1 0 100-2 1 1 0 000 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="currentColor"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">C</text></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 23c-4.97 0-9-3.13-9-7 0-2.38 1.34-4.33 2.78-5.76A8.19 8.19 0 008 5c.78 3.26 3 5 5.5 5 .71 0 1.5-.5 2-1 2.39 1.57 4.5 3.86 4.5 7 0 3.87-4.03 7-8 7zm-1.5-3c1.38 0 2.5-.95 2.5-2.5 0-1.12-.68-1.69-1.5-2.5-1 .83-2 1.5-2 2.5S9.12 20 10.5 20z" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 11V7a5 5 0 0110 0v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H3a1 1 0 01-1-1V5a1 1 0 011-1h3M18 9h3a1 1 0 001-1V5a1 1 0 00-1-1h-3M6 4h12v6a6 6 0 01-12 0V4zM9 20h6M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M20 7h-3a2 2 0 01-2-2V2M20 7v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2h9l5 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 15h6M9 11h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- Header -->
+<div class="header" id="appHeader">
+  <div class="header-top">
+    <div class="avatar-area">
+      <div class="avatar" id="avatarIcon">E
+        <span class="avatar-level" id="avatarLevel">1</span>
+      </div>
+      <div class="user-info">
+        <div class="name" id="childName">Evan</div>
+        <div class="level-tag" id="levelTag">Lv.1 Beginner</div>
+      </div>
+    </div>
+    <div class="streak-display">
+      <svg class="streak-fire" width="20" height="20"><use href="#i-fire"/></svg>
+      <div style="text-align:center">
+        <span class="streak-num" id="streakNum">0</span>
+        <span class="streak-label">STREAK</span>
+      </div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-pill"><svg class="s-icon" width="16" height="16" style="color:var(--accent)"><use href="#i-star"/></svg><span class="s-val" id="xpDisplay">0</span><span class="s-label">XP</span></div>
+    <div class="stat-pill"><svg class="s-icon" width="16" height="16" style="color:var(--accent)"><use href="#i-coin"/></svg><span class="s-val" id="coinDisplay">0</span><span class="s-label">COINS</span></div>
+    <div class="stat-pill"><svg class="s-icon" width="16" height="16" style="color:var(--blue)"><use href="#i-plane"/></svg><span class="s-val" id="planeCount">0</span><span class="s-label">PLANES</span></div>
+    <div class="stat-pill"><svg class="s-icon" width="16" height="16" style="color:var(--green)"><use href="#i-wheel"/></svg><span class="s-val" id="spinCount">0</span><span class="s-label">SPINS</span></div>
+  </div>
+  <div class="xp-bar-wrap">
+    <div class="xp-bar-label"><span id="xpCurrent">0 XP</span><span id="xpNeeded">100 XP to Lv.2</span></div>
+    <div class="xp-bar"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="progress-ring-wrap">
+    <div class="progress-ring">
+      <svg width="140" height="140">
+        <circle cx="70" cy="70" r="62" fill="none" stroke="#223344" stroke-width="10"/>
+        <circle id="progressCircle" cx="70" cy="70" r="62" fill="none" stroke="url(#pg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="389.56" stroke-dashoffset="389.56"/>
+        <defs><linearGradient id="pg"><stop offset="0%" stop-color="#4ecdc4"/><stop offset="100%" stop-color="#ffd700"/></linearGradient></defs>
+      </svg>
+      <div class="ring-text"><span class="ring-percent" id="ringPercent">0%</span><span class="ring-label">Complete</span></div>
+    </div>
+  </div>
+  <div class="quick-actions">
+    <div class="quick-action" onclick="switchPage('shop')"><div class="qa-icon"><svg width="24" height="24"><use href="#i-shop"/></svg></div><div class="qa-value" id="qaCoins">0</div><div class="qa-label">Coin Shop</div></div>
+    <div class="quick-action" onclick="switchPage('wheel')"><div class="qa-icon"><svg width="24" height="24"><use href="#i-wheel"/></svg></div><div class="qa-value" id="qaSpins">0</div><div class="qa-label">Wheel Spins</div></div>
+    <div class="quick-action" onclick="switchPage('collection')"><div class="qa-icon"><svg width="24" height="24"><use href="#i-plane"/></svg></div><div class="qa-value" id="qaPlanes">0/25</div><div class="qa-label">Collection</div></div>
+  </div>
+  <div class="section-title"><svg width="18" height="18" style="color:var(--green)"><use href="#i-sword"/></svg> Today's Missions</div>
+  <div id="homeTasks"></div>
+  <div id="homeStreakBonus" style="display:none">
+    <div class="card" style="border:1px solid var(--accent2);text-align:center">
+      <svg width="28" height="28" style="color:var(--accent2);animation:float 2s ease-in-out infinite"><use href="#i-fire"/></svg>
+      <div style="font-size:15px;font-weight:700;color:var(--accent2);margin-top:4px" id="streakBonusText"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TASKS -->
+<div class="page" id="page-tasks">
+  <div class="section-title"><svg width="18" height="18" style="color:var(--green)"><use href="#i-sword"/></svg> Core Missions <span style="font-size:12px;color:var(--text3);font-weight:400;margin-left:auto" id="coreProgress">0/5</span></div>
+  <div id="coreTaskList"></div>
+  <div class="section-title"><svg width="18" height="18" style="color:var(--purple)"><use href="#i-star"/></svg> Bonus Missions <span style="font-size:12px;color:var(--text3);font-weight:400;margin-left:auto" id="optProgress">0/2</span></div>
+  <div id="optTaskList"></div>
+</div>
+
+<!-- SHOP -->
+<div class="page" id="page-shop">
+  <div class="section-title"><svg width="18" height="18" style="color:var(--accent)"><use href="#i-shop"/></svg> Coin Shop</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;background:var(--card);padding:12px 16px;border-radius:14px">
+    <svg width="24" height="24" style="color:var(--accent)"><use href="#i-coin"/></svg>
+    <span style="font-size:24px;font-weight:800;color:var(--accent)" id="shopCoins">0</span>
+    <span style="font-size:13px;color:var(--text2)">coins available</span>
+  </div>
+  <div class="tab-filter" id="shopFilter">
+    <div class="tab active" data-cat="all">All</div>
+    <div class="tab" data-cat="privilege">Privilege</div>
+    <div class="tab" data-cat="physical">Physical</div>
+    <div class="tab" data-cat="virtual">Virtual</div>
+  </div>
+  <div id="shopList"></div>
+</div>
+
+<!-- COLLECTION -->
+<div class="page" id="page-collection">
+  <div class="section-title"><svg width="18" height="18" style="color:var(--blue)"><use href="#i-plane"/></svg> Aircraft Collection</div>
+  <div class="collection-stats">
+    <div class="coll-stat"><div class="cs-num" style="color:var(--common)" id="csCommon">0</div><div class="cs-label">COMMON</div></div>
+    <div class="coll-stat"><div class="cs-num" style="color:var(--rare)" id="csRare">0</div><div class="cs-label">RARE</div></div>
+    <div class="coll-stat"><div class="cs-num" style="color:var(--epic)" id="csEpic">0</div><div class="cs-label">EPIC</div></div>
+    <div class="coll-stat"><div class="cs-num" style="color:var(--legendary)" id="csLegendary">0</div><div class="cs-label">LEGEND</div></div>
+  </div>
+  <div id="piecesBarWrap"></div>
+  <div class="tab-filter" id="rarityFilter">
+    <div class="tab active" data-rarity="all">All <span id="rfAll">0/25</span></div>
+    <div class="tab" data-rarity="common">Common</div>
+    <div class="tab" data-rarity="rare">Rare</div>
+    <div class="tab" data-rarity="epic">Epic</div>
+    <div class="tab" data-rarity="legendary">Legendary</div>
+  </div>
+  <div class="collection-grid" id="collectionGrid"></div>
+</div>
+
+<!-- WHEEL -->
+<div class="page" id="page-wheel">
+  <div class="section-title"><svg width="18" height="18" style="color:var(--green)"><use href="#i-wheel"/></svg> Fortune Wheel</div>
+  <div class="wheel-container">
+    <div class="wheel-wrap">
+      <div class="wheel-pointer"><svg width="28" height="28" style="color:var(--accent)"><use href="#i-down"/></svg></div>
+      <canvas id="wheelCanvas" width="280" height="280"></canvas>
+    </div>
+    <div class="wheel-info">
+      <div class="wi-item">Spins: <span style="color:var(--accent);font-weight:700" id="wheelSpinsLeft">0</span></div>
+      <div class="wi-item">Stars: <span style="color:var(--accent);font-weight:700" id="wheelStars">0</span></div>
+    </div>
+    <button class="spin-btn" id="spinBtn" onclick="spinWheel()">S P I N !</button>
+    <div class="spin-result" id="spinResult"></div>
+  </div>
+</div>
+
+<!-- PARENT -->
+<div class="page" id="page-parent">
+  <div class="section-title"><svg width="18" height="18"><use href="#i-user"/></svg> Parent Dashboard</div>
+  <div class="parent-section"><h3>Today's Review</h3><div id="parentReviewList"></div></div>
+  <div class="parent-section">
+    <h3>Stats Overview</h3>
+    <div class="parent-item"><span class="label">Level</span><span class="value" id="pLevel">1</span></div>
+    <div class="parent-item"><span class="label">Total XP</span><span class="value" id="pXP">0</span></div>
+    <div class="parent-item"><span class="label">Total Coins</span><span class="value" id="pCoins">0</span></div>
+    <div class="parent-item"><span class="label">Current Streak</span><span class="value" id="pStreak">0 days</span></div>
+    <div class="parent-item"><span class="label">Best Streak</span><span class="value" id="pBestStreak">0 days</span></div>
+    <div class="parent-item"><span class="label">Planes Collected</span><span class="value" id="pPlanes">0/25</span></div>
+    <div class="parent-item"><span class="label">Lucky Stars</span><span class="value" id="pStars">0</span></div>
+  </div>
+  <div class="parent-section"><h3>Recent Redemptions</h3><div id="redemptionList"></div></div>
+  <div class="parent-section">
+    <h3>Manage</h3>
+    <button class="parent-btn secondary" onclick="showEditTasks()">Edit Tasks</button>
+    <button class="parent-btn secondary" onclick="showEditShop()">Edit Shop Items</button>
+    <button class="parent-btn secondary" onclick="showAdjustValues()">Adjust XP / Coins</button>
+    <button class="parent-btn secondary" onclick="showChangePIN()">Change PIN</button>
+    <button class="parent-btn danger" onclick="confirmReset()">Reset All Data</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-item active" data-page="home"><svg class="nav-icon-svg" width="24" height="24"><use href="#i-home"/></svg><span>Home</span></div>
+  <div class="nav-item" data-page="tasks"><svg class="nav-icon-svg" width="24" height="24"><use href="#i-sword"/></svg><span>Tasks</span></div>
+  <div class="nav-item" data-page="wheel"><svg class="nav-icon-svg" width="24" height="24"><use href="#i-wheel"/></svg><span>Wheel</span></div>
+  <div class="nav-item" data-page="shop"><svg class="nav-icon-svg" width="24" height="24"><use href="#i-shop"/></svg><span>Shop</span></div>
+  <div class="nav-item" data-page="collection"><svg class="nav-icon-svg" width="24" height="24"><use href="#i-plane"/></svg><span>Collect</span></div>
+  <div class="nav-item" data-page="parent"><svg class="nav-icon-svg" width="24" height="24"><use href="#i-user"/></svg><span>Parent</span></div>
+</div>
+
+<!-- PIN Modal -->
+<div class="modal-overlay" id="pinModal">
+  <div class="modal">
+    <h2>Parent PIN</h2>
+    <input type="password" id="pinInput" maxlength="4" placeholder="----" inputmode="numeric" pattern="[0-9]*">
+    <div class="modal-btns"><button class="cancel" onclick="closePinModal()">Cancel</button><button class="confirm" onclick="verifyPIN()">Confirm</button></div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal" style="max-height:80vh;overflow-y:auto">
+    <h2 id="editModalTitle">Edit</h2>
+    <div id="editModalBody"></div>
+    <div class="modal-btns" style="margin-top:16px"><button class="cancel" onclick="closeEditModal()">Cancel</button><button class="confirm" id="editModalConfirm">Save</button></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><div class="toast-icon" id="toastIcon"></div><div class="toast-text" id="toastText"></div><div class="toast-sub" id="toastSub"></div></div>
+
+<script>
+// ==================== ICON HELPER ====================
+// All icons are text-based to avoid emoji rendering issues on iOS WebView
+const IC = {
+  book:'B', piano:'P', chess:'C', broom:'T', run:'R', math:'M', chore:'H',
+  phone:'PH', pizza:'DN', cookie:'SN', skip:'SK', game:'GM', toy:'TY',
+  wheel:'WH', paint:'PT', dice:'GN', gift:'GF',
+  star:'*', coin:'C', check:'v', lock:'L', fire:'F',
+};
+
+// Task icon colors
+const TASK_COLORS = {
+  t1:'#45b7d1', t2:'#a55eea', t3:'#4ecdc4', t4:'#ff6b35', t5:'#ff6b81', t6:'#ffd700', t7:'#26de81'
+};
+
+// Plane visual icons (CSS-based)
+const PLANE_ICONS = {
+  common:{bg:'linear-gradient(135deg,#667788,#556677)',text:'C'},
+  rare:{bg:'linear-gradient(135deg,#45b7d1,#3498db)',text:'R'},
+  epic:{bg:'linear-gradient(135deg,#a55eea,#8e44ad)',text:'E'},
+  legendary:{bg:'linear-gradient(135deg,#ffd700,#ff6b35)',text:'L'},
+};
+
+function planeIconHTML(plane, unlocked){
+  if(!unlocked) return '<div style="width:40px;height:40px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;margin:0 auto"><svg width="20" height="20" style="color:var(--text3)"><use href="#i-lock"/></svg></div>';
+  const pi = PLANE_ICONS[plane.rarity];
+  return '<div style="width:40px;height:40px;border-radius:12px;background:'+pi.bg+';display:flex;align-items:center;justify-content:center;margin:0 auto"><svg width="22" height="22" style="color:#fff"><use href="#i-plane"/></svg></div>';
+}
+
+function taskIconHTML(task){
+  const color = TASK_COLORS[task.id] || '#45b7d1';
+  const letter = task.name.charAt(0).toUpperCase();
+  return '<div class="task-icon" style="background:'+color+'22;color:'+color+'">'+letter+'</div>';
+}
+
+function shopIconHTML(item, locked){
+  if(locked) return '<div class="shop-icon" style="background:var(--card)"><svg width="20" height="20" style="color:var(--text3)"><use href="#i-lock"/></svg></div>';
+  const colors = {privilege:'var(--green)',physical:'var(--accent2)',virtual:'var(--purple)'};
+  const icons = {privilege:'#i-star',physical:'#i-gift',virtual:'#i-wheel'};
+  const c = colors[item.cat]||'var(--accent)';
+  return '<div class="shop-icon" style="background:'+c+'22"><svg width="22" height="22" style="color:'+c+'"><use href="'+(icons[item.cat]||'#i-star')+'"/></svg></div>';
+}
+
+// ==================== DATA ====================
+const DEFAULT_TASKS = [
+  {id:'t1',name:'Reading 20 min',type:'core',xp:10,coins:2,bonusCoins:2,enabled:true,order:1},
+  {id:'t2',name:'Piano Practice 20 min',type:'core',xp:10,coins:2,bonusCoins:2,enabled:true,order:2},
+  {id:'t3',name:'Chess Training 30 min',type:'core',xp:10,coins:2,bonusCoins:2,enabled:true,order:3},
+  {id:'t4',name:'Tidy Up Room',type:'core',xp:10,coins:2,bonusCoins:1,enabled:true,order:4},
+  {id:'t5',name:'Exercise 20 min',type:'core',xp:10,coins:2,bonusCoins:2,enabled:true,order:5},
+  {id:'t6',name:'Extra Math Problem',type:'optional',xp:8,coins:2,bonusCoins:1,enabled:true,order:6},
+  {id:'t7',name:'Help with Chores',type:'optional',xp:8,coins:2,bonusCoins:1,enabled:true,order:7},
+];
+
+const DEFAULT_SHOP = [
+  {id:'s1',name:'15 min Screen Time',cat:'privilege',cost:25,level:1,desc:'15 minutes of screen time',rarity:'common',active:true},
+  {id:'s2',name:'Choose Dinner Menu',cat:'privilege',cost:20,level:1,desc:'Pick dinner tonight',rarity:'common',active:true},
+  {id:'s3',name:'Favorite Snack',cat:'physical',cost:30,level:1,desc:'Get your favorite snack',rarity:'common',active:true},
+  {id:'s4',name:'Skip Card',cat:'privilege',cost:40,level:3,desc:'Skip one optional task',rarity:'rare',active:true},
+  {id:'s5',name:'30 min Weekend Screen',cat:'privilege',cost:60,level:3,desc:'Extra screen time on weekend',rarity:'rare',active:true},
+  {id:'s6',name:'Small Toy / Stationery',cat:'physical',cost:70,level:3,desc:'Pick a toy or stationery',rarity:'rare',active:true},
+  {id:'s7',name:'Extra Wheel Spin',cat:'virtual',cost:15,level:1,desc:'One more Fortune Wheel spin',rarity:'common',active:true},
+  {id:'s8',name:'Rare Plane Skin',cat:'virtual',cost:60,level:5,desc:'Unlock a rare aircraft',rarity:'epic',active:true},
+  {id:'s9',name:'Family Game Night',cat:'privilege',cost:50,level:2,desc:'Choose the family game',rarity:'rare',active:true},
+  {id:'s10',name:'Special Gift',cat:'physical',cost:120,level:8,desc:'A special reward',rarity:'legendary',active:true},
+];
+
+const PLANES = [
+  {id:'p1',name:'Cessna 172',series:'General',rarity:'common'},
+  {id:'p2',name:'Boeing 737',series:'Airliner',rarity:'common'},
+  {id:'p3',name:'Airbus A320',series:'Airliner',rarity:'common'},
+  {id:'p4',name:'Piper Cub',series:'Vintage',rarity:'common'},
+  {id:'p5',name:'DC-3 Dakota',series:'Vintage',rarity:'common'},
+  {id:'p6',name:'Boeing 747',series:'Airliner',rarity:'common'},
+  {id:'p7',name:'C-130 Hercules',series:'Transport',rarity:'common'},
+  {id:'p8',name:'Beechcraft Baron',series:'General',rarity:'common'},
+  {id:'p9',name:'Embraer E195',series:'Airliner',rarity:'common'},
+  {id:'p10',name:'Pilatus PC-12',series:'General',rarity:'common'},
+  {id:'p11',name:'F-16 Falcon',series:'Fighter',rarity:'rare'},
+  {id:'p12',name:'F/A-18 Hornet',series:'Fighter',rarity:'rare'},
+  {id:'p13',name:'Boeing 777',series:'Airliner',rarity:'rare'},
+  {id:'p14',name:'Concorde',series:'Vintage',rarity:'rare'},
+  {id:'p15',name:'P-51 Mustang',series:'Vintage',rarity:'rare'},
+  {id:'p16',name:'A-10 Warthog',series:'Fighter',rarity:'rare'},
+  {id:'p17',name:'C-17 Globemaster',series:'Transport',rarity:'rare'},
+  {id:'p18',name:'B-2 Spirit',series:'Stealth',rarity:'epic'},
+  {id:'p19',name:'SR-71 Blackbird',series:'Recon',rarity:'epic'},
+  {id:'p20',name:'Airbus A380',series:'Airliner',rarity:'epic'},
+  {id:'p21',name:'F-22 Raptor',series:'Fighter',rarity:'epic'},
+  {id:'p22',name:'Boeing 787',series:'Airliner',rarity:'epic'},
+  {id:'p23',name:'F-35 Lightning',series:'Fighter',rarity:'legendary'},
+  {id:'p24',name:'Air Force One',series:'Special',rarity:'legendary'},
+  {id:'p25',name:'Space Shuttle',series:'Special',rarity:'legendary'},
+];
+
+const WHEEL_PRIZES = [
+  {label:'+5 Coins',type:'coins',value:5,color:'#4ecdc4',prob:25},
+  {label:'+10 XP',type:'xp',value:10,color:'#45b7d1',prob:20},
+  {label:'+3 Coins',type:'coins',value:3,color:'#a55eea',prob:20},
+  {label:'Plane Piece',type:'piece',value:1,color:'#ffd700',prob:10},
+  {label:'+15 XP',type:'xp',value:15,color:'#ff6b35',prob:10},
+  {label:'+8 Coins',type:'coins',value:8,color:'#ff6b81',prob:8},
+  {label:'Lucky Star',type:'star',value:1,color:'#26de81',prob:5},
+  {label:'Try Again',type:'none',value:0,color:'#334455',prob:2},
+];
+
+const LEVEL_NAMES=['','Beginner','Explorer','Adventurer','Warrior','Knight','Champion','Hero','Legend','Master','Ultimate'];
+function getLevelXP(lv){return lv<=1?100:100+(lv-1)*30;}
+function getToday(){const n=new Date();if(n.getHours()<5)n.setDate(n.getDate()-1);return n.toISOString().split('T')[0];}
+
+// ==================== STATE ====================
+let state=null;
+function defaultState(){
+  return{child:{name:'Evan',level:1,xp:0,coins:0,streak:0,bestStreak:0,theme:'planes',pin:'1234',luckyStars:0,planePieces:0},
+  tasks:JSON.parse(JSON.stringify(DEFAULT_TASKS)),shop:JSON.parse(JSON.stringify(DEFAULT_SHOP)),
+  dailyStatus:{},unlockedPlanes:['p1','p2'],rewardHistory:[],redemptionHistory:[],
+  wheelSpinsToday:{date:'',spins:0,used:0},lastDate:'',setupDone:false};
+}
+function loadState(){try{const s=localStorage.getItem('evanquest_state');if(s)state=JSON.parse(s);}catch(e){}if(!state)state=defaultState();checkDayReset();}
+function saveState(){localStorage.setItem('evanquest_state',JSON.stringify(state));}
+
+function checkDayReset(){
+  const today=getToday();
+  if(state.lastDate&&state.lastDate!==today)processDayEnd(state.lastDate);
+  if(!state.dailyStatus[today])state.dailyStatus[today]={};
+  if(!state.wheelSpinsToday||state.wheelSpinsToday.date!==today)state.wheelSpinsToday={date:today,spins:0,used:0};
+  state.lastDate=today;
+  const keys=Object.keys(state.dailyStatus).sort();
+  while(keys.length>30){delete state.dailyStatus[keys.shift()];}
+  saveState();
+}
+
+function processDayEnd(date){
+  const status=state.dailyStatus[date]||{};
+  const ct=state.tasks.filter(t=>t.type==='core'&&t.enabled);
+  const cd=ct.filter(t=>status[t.id]?.completed).length;
+  if(ct.length>0){
+    if(cd===ct.length){state.child.streak++;if(state.child.streak>state.child.bestStreak)state.child.bestStreak=state.child.streak;applyStreakBonus(state.child.streak);}
+    else if(cd<=Math.floor(ct.length*0.6)){state.child.streak=0;if(cd<=1){state.child.xp=Math.max(0,state.child.xp-10);recalcLevel();}}
+    else state.child.streak=0;
+  }
+}
+
+function applyStreakBonus(s){
+  if(s===3){state.child.coins+=5;addReward('streak','coins',5,'3-day streak');}
+  else if(s===7){state.child.coins+=10;state.wheelSpinsToday.spins++;addReward('streak','coins',10,'7-day streak + spin');}
+  else if(s===14){state.child.coins+=15;unlockRandomPlane('rare');addReward('streak','coins',15,'14-day streak + rare plane');}
+  else if(s%7===0&&s>14){state.child.coins+=10;addReward('streak','coins',10,s+'-day streak');}
+}
+
+function addReward(t,rt,a,src){state.rewardHistory.push({type:t,rewardType:rt,amount:a,source:src,date:getToday(),at:Date.now()});if(state.rewardHistory.length>200)state.rewardHistory=state.rewardHistory.slice(-200);}
+
+// ==================== CORE ====================
+function completeTask(taskId){
+  const today=getToday();if(!state.dailyStatus[today])state.dailyStatus[today]={};
+  if(state.dailyStatus[today][taskId]?.completed)return;
+  const task=state.tasks.find(t=>t.id===taskId);if(!task)return;
+  state.dailyStatus[today][taskId]={completed:true,highQuality:false,completedAt:Date.now(),approved:false};
+  state.child.xp+=task.xp;state.child.coins+=task.coins;
+  addReward('task','xp',task.xp,task.name);addReward('task','coins',task.coins,task.name);
+  recalcLevel();calcWheelSpins();saveState();
+  showToast('DONE',task.name+' Complete!','+'+task.xp+' XP  +'+task.coins+' Coins');
+  showXPFloat('+'+task.xp+' XP');
+  const ct=state.tasks.filter(t=>t.type==='core'&&t.enabled);
+  if(ct.every(t=>state.dailyStatus[today][t.id]?.completed))setTimeout(()=>{showToast('ALL','All Core Missions Done!','Streak saved!');launchConfetti();},1500);
+  const at=state.tasks.filter(t=>t.enabled);
+  if(at.every(t=>state.dailyStatus[today][t.id]?.completed))setTimeout(()=>{showToast('MAX','PERFECT DAY!','All missions accomplished!');launchConfetti();},3000);
+  refreshAll();
+}
+
+function approveHighQuality(taskId){
+  const today=getToday();const s=state.dailyStatus[today]?.[taskId];
+  if(!s||!s.completed||s.highQuality)return;
+  const task=state.tasks.find(t=>t.id===taskId);if(!task)return;
+  s.highQuality=true;s.approved=true;state.child.coins+=task.bonusCoins;
+  addReward('bonus','coins',task.bonusCoins,task.name+' excellent');
+  saveState();showToast('STAR','Excellent!','+'+task.bonusCoins+' Bonus Coins');refreshAll();
+}
+
+function recalcLevel(){
+  let x=state.child.xp,lv=1,xn=getLevelXP(lv),ac=0;
+  while(x>=ac+xn&&lv<99){ac+=xn;lv++;xn=getLevelXP(lv);}
+  if(lv>state.child.level){
+    const old=state.child.level;state.child.level=lv;
+    setTimeout(()=>{showToast('UP!','LEVEL UP!','Lv.'+old+' -> Lv.'+lv+' '+(LEVEL_NAMES[lv]||''));launchConfetti();
+    state.child.coins+=5;state.wheelSpinsToday.spins++;unlockRandomPlane();
+    addReward('levelup','mixed',0,'Level '+lv);saveState();refreshAll();},800);
+  }
+  state.child.level=lv;
+}
+
+function getXPProgress(){
+  let x=state.child.xp,lv=1,xn=getLevelXP(lv),ac=0;
+  while(x>=ac+xn&&lv<99){ac+=xn;lv++;xn=getLevelXP(lv);}
+  return{level:lv,currentLevelXP:x-ac,xpForNext:xn,percent:Math.min(100,((x-ac)/xn)*100)};
+}
+
+function calcWheelSpins(){
+  const today=getToday(),st=state.dailyStatus[today]||{};let sp=0;
+  const ct=state.tasks.filter(t=>t.type==='core'&&t.enabled);
+  if(ct.length>0&&ct.every(t=>st[t.id]?.completed))sp++;
+  const ot=state.tasks.filter(t=>t.type==='optional'&&t.enabled);
+  if(ot.length>0&&ot.every(t=>st[t.id]?.completed))sp++;
+  state.wheelSpinsToday.spins=Math.max(state.wheelSpinsToday.spins,sp);
+}
+
+function getAvailableSpins(){return Math.max(0,state.wheelSpinsToday.spins-state.wheelSpinsToday.used);}
+
+// ==================== PLANES ====================
+function unlockRandomPlane(minRarity){
+  const locked=PLANES.filter(p=>!state.unlockedPlanes.includes(p.id));if(!locked.length)return;
+  let pool=locked;if(minRarity==='rare')pool=locked.filter(p=>p.rarity!=='common');if(!pool.length)pool=locked;
+  const w=pool.map(p=>({common:40,rare:30,epic:20,legendary:10}[p.rarity]||10));
+  const tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot,idx=0;
+  for(let i=0;i<w.length;i++){r-=w[i];if(r<=0){idx=i;break;}}
+  const plane=pool[idx];state.unlockedPlanes.push(plane.id);saveState();
+  setTimeout(()=>showToast('NEW','New Aircraft!',plane.name+' ('+plane.rarity.toUpperCase()+')'),500);
+}
+
+function tryAssemblePlane(){if(state.child.planePieces>=3){state.child.planePieces-=3;unlockRandomPlane();saveState();refreshAll();return true;}return false;}
+
+// ==================== SHOP ====================
+function buyItem(sid){
+  const item=state.shop.find(s=>s.id===sid);if(!item||!item.active)return;
+  if(state.child.coins<item.cost)return showToast('OOH','Not Enough Coins','Need '+item.cost);
+  if(state.child.level<item.level)return showToast('LOCK','Level Locked','Need Lv.'+item.level);
+  state.child.coins-=item.cost;
+  state.redemptionHistory.push({shopId:sid,name:item.name,cost:item.cost,date:getToday(),at:Date.now()});
+  if(state.redemptionHistory.length>100)state.redemptionHistory=state.redemptionHistory.slice(-100);
+  addReward('shop','redeem',item.cost,item.name);
+  if(sid==='s7')state.wheelSpinsToday.spins++;
+  if(sid==='s8')unlockRandomPlane('rare');
+  saveState();showToast('YES!','Redeemed!',item.name);refreshAll();
+}
+
+// ==================== WHEEL ====================
+let isSpinning=false;
+function drawWheel(){
+  const c=document.getElementById('wheelCanvas');if(!c)return;
+  const ctx=c.getContext('2d'),cx=140,cy=140,r=136,n=WHEEL_PRIZES.length,arc=(2*Math.PI)/n;
+  ctx.clearRect(0,0,280,280);
+  WHEEL_PRIZES.forEach((p,i)=>{
+    const sa=i*arc-Math.PI/2,ea=sa+arc;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,sa,ea);ctx.closePath();
+    ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle='#0f1923';ctx.lineWidth=2;ctx.stroke();
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(sa+arc/2);ctx.textAlign='right';
+    ctx.fillStyle='#fff';ctx.font='bold 11px -apple-system,sans-serif';
+    ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=3;
+    ctx.fillText(p.label,r-14,4);ctx.restore();
+  });
+  const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,22);cg.addColorStop(0,'#2a3a4a');cg.addColorStop(1,'#1a2a3a');
+  ctx.beginPath();ctx.arc(cx,cy,22,0,2*Math.PI);ctx.fillStyle=cg;ctx.fill();
+  ctx.strokeStyle='#ffd700';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle='#ffd700';ctx.font='bold 14px -apple-system,sans-serif';ctx.textAlign='center';
+  ctx.shadowColor='rgba(255,215,0,0.5)';ctx.shadowBlur=6;ctx.fillText('GO',cx,cy+5);
+}
+
+function spinWheel(){
+  if(isSpinning)return;if(getAvailableSpins()<=0)return showToast('OOH','No Spins','Complete tasks first!');
+  isSpinning=true;state.wheelSpinsToday.used++;saveState();
+  const tp=WHEEL_PRIZES.reduce((a,p)=>a+p.prob,0);let r=Math.random()*tp,pi=0;
+  for(let i=0;i<WHEEL_PRIZES.length;i++){r-=WHEEL_PRIZES[i].prob;if(r<=0){pi=i;break;}}
+  const prize=WHEEL_PRIZES[pi],arc=360/WHEEL_PRIZES.length;
+  const ta=360-(pi*arc+arc/2),sp=5*360+ta;
+  const cv=document.getElementById('wheelCanvas');
+  cv.style.transition='transform 4s cubic-bezier(0.17,0.67,0.12,0.99)';cv.style.transform='rotate('+sp+'deg)';
+  document.getElementById('spinBtn').disabled=true;document.getElementById('spinResult').textContent='';refreshAll();
+  setTimeout(()=>{
+    if(prize.type==='coins'){state.child.coins+=prize.value;addReward('wheel','coins',prize.value,'Wheel');}
+    else if(prize.type==='xp'){state.child.xp+=prize.value;recalcLevel();addReward('wheel','xp',prize.value,'Wheel');}
+    else if(prize.type==='piece'){state.child.planePieces=(state.child.planePieces||0)+1;addReward('wheel','piece',1,'Wheel');if(state.child.planePieces>=3)tryAssemblePlane();}
+    else if(prize.type==='star'){state.child.luckyStars=(state.child.luckyStars||0)+1;addReward('wheel','star',1,'Wheel');}
+    saveState();document.getElementById('spinResult').textContent=prize.label+'!';
+    if(prize.type!=='none')launchConfetti();
+    isSpinning=false;document.getElementById('spinBtn').disabled=false;
+    setTimeout(()=>{cv.style.transition='none';cv.style.transform='rotate('+(ta%360)+'deg)';},500);
+    refreshAll();
+  },4200);
+}
+
+// ==================== UI ====================
+function refreshAll(){
+  const today=getToday(),status=state.dailyStatus[today]||{},xi=getXPProgress();
+  document.getElementById('childName').textContent=state.child.name;
+  document.getElementById('avatarIcon').childNodes[0].textContent=state.child.name.charAt(0);
+  document.getElementById('avatarLevel').textContent=state.child.level;
+  document.getElementById('levelTag').textContent='Lv.'+state.child.level+' '+(LEVEL_NAMES[state.child.level]||'');
+  document.getElementById('xpDisplay').textContent=state.child.xp;
+  document.getElementById('coinDisplay').textContent=state.child.coins;
+  document.getElementById('streakNum').textContent=state.child.streak;
+  document.getElementById('planeCount').textContent=state.unlockedPlanes.length;
+  document.getElementById('spinCount').textContent=getAvailableSpins();
+  document.getElementById('xpCurrent').textContent=xi.currentLevelXP+' XP';
+  document.getElementById('xpNeeded').textContent=xi.xpForNext+' XP to Lv.'+(xi.level+1);
+  document.getElementById('xpBarFill').style.width=xi.percent+'%';
+
+  const at=state.tasks.filter(t=>t.enabled),dn=at.filter(t=>status[t.id]?.completed).length;
+  const pct=at.length>0?Math.round((dn/at.length)*100):0;
+  document.getElementById('ringPercent').textContent=pct+'%';
+  document.getElementById('progressCircle').style.strokeDashoffset=389.56-(389.56*pct/100);
+  document.getElementById('qaCoins').textContent=state.child.coins;
+  document.getElementById('qaSpins').textContent=getAvailableSpins();
+  document.getElementById('qaPlanes').textContent=state.unlockedPlanes.length+'/25';
+
+  renderHomeTasks();
+  const se=document.getElementById('homeStreakBonus');
+  if(state.child.streak>=3){se.style.display='block';let nx=state.child.streak<7?7:state.child.streak<14?14:Math.ceil(state.child.streak/7)*7;document.getElementById('streakBonusText').textContent=state.child.streak+' day streak! Next bonus at '+nx+' days!';}else se.style.display='none';
+  renderTaskList();
+  document.getElementById('shopCoins').textContent=state.child.coins;
+  renderShop();renderCollection();
+  document.getElementById('wheelSpinsLeft').textContent=getAvailableSpins();
+  document.getElementById('wheelStars').textContent=state.child.luckyStars||0;
+  document.getElementById('spinBtn').disabled=getAvailableSpins()<=0||isSpinning;
+  renderParent();
+}
+
+function renderHomeTasks(){
+  const today=getToday(),st=state.dailyStatus[today]||{};
+  const tasks=state.tasks.filter(t=>t.enabled).sort((a,b)=>a.order-b.order);
+  document.getElementById('homeTasks').innerHTML=tasks.map(t=>{
+    const done=st[t.id]?.completed,hq=st[t.id]?.highQuality;
+    const color=TASK_COLORS[t.id]||'#45b7d1';
+    return`<div class="task-item ${done?(hq?'high-quality':'completed'):''}" style="animation:slideUp .3s both;animation-delay:${t.order*0.04}s">
+      <div class="task-check" onclick="completeTask('${t.id}')">${done?(hq?'<svg width="16" height="16" style="color:#fff"><use href="#i-star"/></svg>':'<svg width="16" height="16" style="color:#fff"><use href="#i-check"/></svg>'):''}</div>
+      ${taskIconHTML(t)}
+      <div class="task-info"><div class="task-name">${t.name}</div>
+      <div class="task-rewards"><span>+${t.xp} XP</span><span>+${t.coins} C</span><span class="task-badge ${t.type}">${t.type==='core'?'CORE':'BONUS'}</span></div></div></div>`;
+  }).join('');
+}
+
+function renderTaskList(){
+  const today=getToday(),st=state.dailyStatus[today]||{};
+  const core=state.tasks.filter(t=>t.type==='core'&&t.enabled).sort((a,b)=>a.order-b.order);
+  const opt=state.tasks.filter(t=>t.type==='optional'&&t.enabled).sort((a,b)=>a.order-b.order);
+  document.getElementById('coreProgress').textContent=core.filter(t=>st[t.id]?.completed).length+'/'+core.length;
+  document.getElementById('optProgress').textContent=opt.filter(t=>st[t.id]?.completed).length+'/'+opt.length;
+  const render=(tasks)=>tasks.map(t=>{
+    const done=st[t.id]?.completed,hq=st[t.id]?.highQuality;
+    return`<div class="task-item ${done?(hq?'high-quality':'completed'):''}">
+      <div class="task-check" onclick="completeTask('${t.id}')">${done?(hq?'<svg width="16" height="16" style="color:#fff"><use href="#i-star"/></svg>':'<svg width="16" height="16" style="color:#fff"><use href="#i-check"/></svg>'):''}</div>
+      ${taskIconHTML(t)}
+      <div class="task-info"><div class="task-name">${t.name}</div>
+      <div class="task-rewards"><span>+${t.xp} XP</span><span>+${t.coins} C</span>${hq?'<span style="color:var(--accent)">+'+t.bonusCoins+' bonus</span>':''}</div></div></div>`;
+  }).join('');
+  document.getElementById('coreTaskList').innerHTML=render(core)||'<div class="empty-state">No core tasks</div>';
+  document.getElementById('optTaskList').innerHTML=render(opt)||'<div class="empty-state">No bonus tasks</div>';
+}
+
+function renderShop(){
+  const cat=document.querySelector('#shopFilter .tab.active')?.dataset.cat||'all';
+  let items=state.shop.filter(s=>s.active);if(cat!=='all')items=items.filter(s=>s.cat===cat);
+  document.getElementById('shopList').innerHTML=items.map(item=>{
+    const canBuy=state.child.coins>=item.cost&&state.child.level>=item.level;
+    const ll=state.child.level<item.level;
+    return`<div class="shop-item">
+      ${shopIconHTML(item,ll)}
+      <div class="shop-info"><div class="shop-name">${item.name}</div><div class="shop-desc">${ll?'Unlock at Lv.'+item.level:item.desc}</div>
+      <div class="shop-meta"><span class="shop-price">C ${item.cost}</span>${item.level>1?'<span class="shop-level">Lv.'+item.level+'</span>':''}<span class="rarity rarity-${item.rarity}">${item.rarity}</span></div></div>
+      <button class="shop-btn ${canBuy?'can-buy':'locked'}" onclick="buyItem('${item.id}')" ${!canBuy?'disabled':''}>${ll?'Lock':'Buy'}</button></div>`;
+  }).join('')||'<div class="empty-state">No items</div>';
+}
+
+function renderCollection(){
+  const rarity=document.querySelector('#rarityFilter .tab.active')?.dataset.rarity||'all';
+  let planes=PLANES;if(rarity!=='all')planes=planes.filter(p=>p.rarity===rarity);
+  const ul=state.unlockedPlanes;
+  const cb=(r)=>ul.filter(id=>PLANES.find(p=>p.id===id)?.rarity===r).length;
+  document.getElementById('csCommon').textContent=cb('common')+'/10';
+  document.getElementById('csRare').textContent=cb('rare')+'/7';
+  document.getElementById('csEpic').textContent=cb('epic')+'/5';
+  document.getElementById('csLegendary').textContent=cb('legendary')+'/3';
+  document.getElementById('rfAll').textContent=ul.length+'/25';
+
+  const pc=state.child.planePieces||0;
+  document.getElementById('piecesBarWrap').innerHTML=`<div class="pieces-bar">
+    <svg width="28" height="28" style="color:var(--accent)"><use href="#i-puzzle"/></svg>
+    <div class="pb-info"><div class="pb-title">Plane Pieces: ${pc}/3</div>
+    <div class="pb-progress"><div class="pb-fill" style="width:${(pc/3)*100}%"></div></div></div>
+    ${pc>=3?'<button class="pieces-assemble" onclick="tryAssemblePlane()">Build!</button>':''}</div>`;
+
+  document.getElementById('collectionGrid').innerHTML=planes.map(p=>{
+    const isU=ul.includes(p.id);
+    return`<div class="plane-card ${isU?'unlocked rc-'+p.rarity:'locked'}">
+      <div class="plane-icon">${planeIconHTML(p,isU)}</div>
+      <div class="plane-name">${p.name}</div>
+      <div class="plane-series">${p.series}</div>
+      <div class="rarity rarity-${p.rarity}">${p.rarity.toUpperCase()}</div></div>`;
+  }).join('');
+}
+
+function renderParent(){
+  const today=getToday(),st=state.dailyStatus[today]||{};
+  document.getElementById('parentReviewList').innerHTML=state.tasks.filter(t=>t.enabled).map(t=>{
+    const s=st[t.id],done=s?.completed,hq=s?.highQuality;
+    return`<div class="review-item"><div class="ri-top">
+      <span class="ri-name">${t.name} <span class="task-badge ${t.type}">${t.type==='core'?'CORE':'BONUS'}</span></span>
+      <div>${!done?'<span style="color:var(--text3);font-size:12px">Pending</span>':hq?'<span style="color:var(--accent);font-size:12px">Excellent</span>':
+      '<button class="approve-btn excellent" onclick="approveHighQuality(\''+t.id+'\')">Excellent +'+t.bonusCoins+'</button>'}</div></div></div>`;
+  }).join('');
+  document.getElementById('pLevel').textContent='Lv.'+state.child.level+' '+(LEVEL_NAMES[state.child.level]||'');
+  document.getElementById('pXP').textContent=state.child.xp;
+  document.getElementById('pCoins').textContent=state.child.coins;
+  document.getElementById('pStreak').textContent=state.child.streak+' days';
+  document.getElementById('pBestStreak').textContent=state.child.bestStreak+' days';
+  document.getElementById('pPlanes').textContent=state.unlockedPlanes.length+'/25';
+  document.getElementById('pStars').textContent=state.child.luckyStars||0;
+  const recent=state.redemptionHistory.slice(-10).reverse();
+  document.getElementById('redemptionList').innerHTML=recent.length?recent.map(r=>`<div class="history-item"><span>${r.name}</span><span style="color:var(--accent);font-weight:700">-${r.cost} C</span><span style="color:var(--text3)">${r.date}</span></div>`).join(''):'<div style="color:var(--text3);font-size:12px;padding:8px">No redemptions yet</div>';
+}
+
+// ==================== PARENT MODALS ====================
+let parentUnlocked=false;
+function requireParent(cb){if(parentUnlocked){cb();return;}document.getElementById('pinModal').classList.add('show');document.getElementById('pinInput').value='';setTimeout(()=>document.getElementById('pinInput').focus(),100);window._pinCallback=cb;}
+function verifyPIN(){if(document.getElementById('pinInput').value===state.child.pin){parentUnlocked=true;closePinModal();if(window._pinCallback)window._pinCallback();setTimeout(()=>{parentUnlocked=false;},300000);}else{document.getElementById('pinInput').value='';showToast('X','Wrong PIN','Try again');}}
+function closePinModal(){document.getElementById('pinModal').classList.remove('show');}
+function closeEditModal(){document.getElementById('editModal').classList.remove('show');}
+function showEditModal(title,html,onConfirm){document.getElementById('editModalTitle').textContent=title;document.getElementById('editModalBody').innerHTML=html;document.getElementById('editModalConfirm').onclick=onConfirm;document.getElementById('editModal').classList.add('show');}
+
+function showEditTasks(){requireParent(()=>{let h='';state.tasks.forEach((t,i)=>{h+=`<div style="background:var(--card2);border-radius:12px;padding:12px;margin-bottom:8px"><div class="edit-field"><label>Name</label><input id="et_n${i}" value="${t.name}"></div><div style="display:flex;gap:8px"><div class="edit-field" style="flex:1"><label>Type</label><select id="et_t${i}"><option value="core" ${t.type==='core'?'selected':''}>Core</option><option value="optional" ${t.type==='optional'?'selected':''}>Optional</option></select></div><div class="edit-field" style="flex:1"><label>XP</label><input type="number" id="et_x${i}" value="${t.xp}"></div><div class="edit-field" style="flex:1"><label>Coins</label><input type="number" id="et_c${i}" value="${t.coins}"></div></div></div>`;});showEditModal('Edit Tasks',h,()=>{state.tasks.forEach((t,i)=>{t.name=document.getElementById('et_n'+i).value;t.type=document.getElementById('et_t'+i).value;t.xp=parseInt(document.getElementById('et_x'+i).value)||10;t.coins=parseInt(document.getElementById('et_c'+i).value)||2;});saveState();closeEditModal();refreshAll();showToast('OK','Tasks Updated','');});});}
+
+function showEditShop(){requireParent(()=>{let h='';state.shop.forEach((s,i)=>{h+=`<div style="background:var(--card2);border-radius:12px;padding:12px;margin-bottom:8px"><div class="edit-field"><label>Name</label><input id="es_n${i}" value="${s.name}"></div><div style="display:flex;gap:8px"><div class="edit-field" style="flex:1"><label>Cost</label><input type="number" id="es_c${i}" value="${s.cost}"></div><div class="edit-field" style="flex:1"><label>Req Lv</label><input type="number" id="es_l${i}" value="${s.level}"></div></div><div class="edit-field"><label>Active</label><select id="es_a${i}"><option value="1" ${s.active?'selected':''}>Yes</option><option value="0" ${!s.active?'selected':''}>No</option></select></div></div>`;});showEditModal('Edit Shop',h,()=>{state.shop.forEach((s,i)=>{s.name=document.getElementById('es_n'+i).value;s.cost=parseInt(document.getElementById('es_c'+i).value)||25;s.level=parseInt(document.getElementById('es_l'+i).value)||1;s.active=document.getElementById('es_a'+i).value==='1';});saveState();closeEditModal();refreshAll();showToast('OK','Shop Updated','');});});}
+
+function showAdjustValues(){requireParent(()=>{showEditModal('Adjust Values',`<div class="edit-field"><label>Name</label><input id="a_n" value="${state.child.name}"></div><div class="edit-field"><label>XP</label><input type="number" id="a_x" value="${state.child.xp}"></div><div class="edit-field"><label>Coins</label><input type="number" id="a_c" value="${state.child.coins}"></div><div class="edit-field"><label>Streak</label><input type="number" id="a_s" value="${state.child.streak}"></div><div class="edit-field"><label>Plane Pieces</label><input type="number" id="a_p" value="${state.child.planePieces||0}"></div><div class="edit-field"><label>Lucky Stars</label><input type="number" id="a_st" value="${state.child.luckyStars||0}"></div>`,()=>{state.child.name=document.getElementById('a_n').value||'Evan';state.child.xp=parseInt(document.getElementById('a_x').value)||0;state.child.coins=parseInt(document.getElementById('a_c').value)||0;state.child.streak=parseInt(document.getElementById('a_s').value)||0;state.child.planePieces=parseInt(document.getElementById('a_p').value)||0;state.child.luckyStars=parseInt(document.getElementById('a_st').value)||0;recalcLevel();saveState();closeEditModal();refreshAll();showToast('OK','Updated','');});});}
+
+function showChangePIN(){requireParent(()=>{showEditModal('Change PIN',`<div class="edit-field"><label>New PIN (4 digits)</label><input type="password" id="np" maxlength="4" inputmode="numeric"></div><div class="edit-field"><label>Confirm</label><input type="password" id="cp" maxlength="4" inputmode="numeric"></div>`,()=>{const n=document.getElementById('np').value,c=document.getElementById('cp').value;if(n.length!==4||!/^\d{4}$/.test(n))return showToast('X','Invalid','4 digits required');if(n!==c)return showToast('X','Mismatch','PINs differ');state.child.pin=n;saveState();closeEditModal();showToast('OK','PIN Changed','');});});}
+
+function confirmReset(){requireParent(()=>{if(confirm('Delete ALL data? Cannot be undone!')){if(confirm('Really? Everything gone!')){localStorage.removeItem('evanquest_state');state=defaultState();parentUnlocked=false;saveState();refreshAll();showToast('OK','Reset Done','');}}});}
+
+// ==================== ANIMATIONS ====================
+function showToast(icon,text,sub){const t=document.getElementById('toast');document.getElementById('toastIcon').textContent=icon;document.getElementById('toastText').textContent=text;document.getElementById('toastSub').textContent=sub||'';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function showXPFloat(text){const el=document.createElement('div');el.className='xp-float';el.textContent=text;el.style.left=(Math.random()*60+20)+'%';el.style.top='40%';document.body.appendChild(el);setTimeout(()=>el.remove(),1200);}
+function launchConfetti(){const colors=['#ffd700','#ff6b35','#4ecdc4','#a55eea','#ff6b81','#45b7d1'];for(let i=0;i<40;i++){const el=document.createElement('div');el.className='confetti-piece';el.style.left=Math.random()*100+'%';el.style.top='50%';el.style.background=colors[Math.floor(Math.random()*colors.length)];el.style.width=(4+Math.random()*6)+'px';el.style.height=(4+Math.random()*6)+'px';el.style.borderRadius=Math.random()>0.5?'50%':'2px';el.style.animation=`confetti ${1+Math.random()}s ease-out forwards`;el.style.animationDelay=Math.random()*0.4+'s';document.body.appendChild(el);setTimeout(()=>el.remove(),2000);}}
+
+// ==================== NAV ====================
+document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('click',()=>{const p=item.dataset.page;if(p==='parent'){requireParent(()=>switchPage(p));return;}switchPage(p);});});
+function switchPage(p){document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelector(`.nav-item[data-page="${p}"]`).classList.add('active');if(p==='wheel')drawWheel();refreshAll();}
+document.querySelectorAll('#shopFilter .tab').forEach(tab=>{tab.addEventListener('click',()=>{document.querySelectorAll('#shopFilter .tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderShop();});});
+document.querySelectorAll('#rarityFilter .tab').forEach(tab=>{tab.addEventListener('click',()=>{document.querySelectorAll('#rarityFilter .tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderCollection();});});
+document.getElementById('pinInput').addEventListener('keyup',e=>{if(e.key==='Enter')verifyPIN();});
+
+// ==================== BACK GESTURE ====================
+function handleBack() {
+  // 1. Close any open modal/overlay
+  var modal = document.querySelector('.modal-overlay.show');
+  if (modal) { modal.classList.remove('show'); return true; }
+  // 2. Close toast if visible
+  var toast = document.getElementById('toast');
+  if (toast && toast.classList.contains('show')) { toast.classList.remove('show'); return true; }
+  // 3. If not on home page, go back to home
+  var activePage = document.querySelector('.page.active');
+  if (activePage && activePage.id !== 'page-home') { switchPage('home'); return true; }
+  // 4. On home with nothing open — do nothing (don't exit)
+  return false;
+}
+
+// Method 1: Capacitor native back button
+try {
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener('backButton', function(data) {
+      handleBack();
+    });
+  }
+} catch(e) {}
+
+// Method 2: Browser popstate fallback (handles Android swipe-back gesture)
+(function() {
+  var _depth = 0;
+  function pushState() { _depth++; history.pushState({d:_depth}, ''); }
+  history.replaceState({d:0}, '');
+  pushState();
+  window.addEventListener('popstate', function() {
+    handleBack();
+    pushState();
+  });
+})();
+
+// ==================== INIT ====================
+loadState();
+// Migrate: ensure at least 2 starter planes unlocked
+if(!state.unlockedPlanes||state.unlockedPlanes.length===0){state.unlockedPlanes=['p1','p2'];saveState();}
+if(!state.setupDone){state.setupDone=true;saveState();}
+refreshAll();drawWheel();
+</script>
+<script src="ai-app.js"></script>
+<script src="ai.js"></script>
+</body>
+</html>
